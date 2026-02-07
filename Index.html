@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PariAI | Smart Chat & Program Generator</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    margin: 0;
+    background: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1950&q=80') no-repeat center center fixed;
+    background-size: cover;
+    position: relative;
+}
+body::before {
+    content: "";
+    position: absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background: rgba(0,0,0,0.4);
+    z-index: 0;
+}
+.container {
+    width: 600px;
+    max-width: 95%;
+    background: rgba(17,17,17,0.85);
+    padding: 25px;
+    border-radius: 10px;
+    box-shadow: 0 0 25px rgba(0,0,0,0.6);
+    z-index: 1;
+    position: relative;
+}
+h2 { text-align: center; margin-bottom: 20px; color: #00eaff; }
+input, textarea {
+    width: 100%; padding: 10px; margin: 8px 0; border-radius: 5px; border: none; outline: none;
+}
+textarea { resize: vertical; }
+button { width: 100%; padding: 12px; background: #00eaff; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 10px; color:#111; }
+button:hover { background: #00bcd4; }
+.toggle { text-align: center; margin-top: 15px; cursor: pointer; color: #aaa; }
+.toggle:hover { color: #fff; }
+.hidden { display: none; }
+#chatBox { display: none; flex-direction: column; }
+#chatMessages { height: 400px; overflow-y: auto; background: #222; padding: 10px; border-radius: 5px; margin-bottom: 10px; white-space: pre-wrap; }
+.message { margin: 5px 0; }
+.user { color: #00eaff; }
+.ai { color: #ff9800; }
+img.preview { max-width: 100%; border-radius:5px; margin-top:5px; }
+#chatMessages::-webkit-scrollbar { width: 8px; }
+#chatMessages::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<!-- SIGNUP -->
+<div id="signupBox">
+    <h2>PariAI Sign Up</h2>
+    <input id="sname" placeholder="Full Name">
+    <input id="semail" placeholder="Email">
+    <input id="spassword" type="password" placeholder="Password">
+    <button onclick="signup()">Sign Up</button>
+    <div class="toggle" onclick="toggleForms()">Already have an account? Login</div>
+</div>
+
+<!-- LOGIN -->
+<div id="loginBox" class="hidden">
+    <h2>PariAI Login</h2>
+    <input id="lemail" placeholder="Email">
+    <input id="lpassword" type="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <div class="toggle" onclick="toggleForms()">New user? Sign Up</div>
+</div>
+
+<!-- CHAT AI -->
+<div id="chatBox">
+    <h2>PariAI Chat</h2>
+    <div id="chatMessages"></div>
+    <textarea id="userInput" rows="3" placeholder="Type your question..." onkeypress="if(event.key==='Enter' && !event.shiftKey) sendMessage()"></textarea>
+
+    <label style="color:#aaa;">Upload Document (TXT):</label>
+    <input type="file" id="docUpload" accept=".txt">
+
+    <label style="color:#aaa;">Upload Image:</label>
+    <input type="file" id="imgUpload" accept="image/*">
+
+    <button onclick="sendMessage()">Send</button>
+    <div class="toggle" onclick="logout()">Logout</div>
+</div>
+
+</div>
+
+<script>
+// --- Form toggle ---
+function toggleForms() {
+    document.getElementById("signupBox").classList.toggle("hidden");
+    document.getElementById("loginBox").classList.toggle("hidden");
+}
+
+// --- Signup/Login ---
+function signup() {
+    const name = document.getElementById("sname").value.trim();
+    const email = document.getElementById("semail").value.trim();
+    const password = document.getElementById("spassword").value.trim();
+    if(!name||!email||!password){alert("Fill all fields!");return;}
+    if(localStorage.getItem(email)){alert("User exists!"); return;}
+    localStorage.setItem(email, JSON.stringify({name,password}));
+    alert("Signup successful! Please login."); toggleForms();
+}
+
+let currentOTP = "";
+
+function login() {
+    const email = document.getElementById("lemail").value.trim();
+    const password = document.getElementById("lpassword").value.trim();
+    const user = JSON.parse(localStorage.getItem(email));
+    if(!user){ alert("User not found!"); return;}
+    if(user.password!==password){ alert("Incorrect password!"); return;}
+
+    // Simulate OTP
+    currentOTP = Math.floor(100000 + Math.random() * 900000).toString();
+    alert("Your OTP (for testing) is: " + currentOTP);
+
+    showOTPForm(email);
+}
+
+function showOTPForm(email){
+    document.getElementById("loginBox").innerHTML = `
+        <h2>Enter OTP</h2>
+        <input id="otpInput" placeholder="Enter OTP">
+        <button onclick="verifyOTP('${email}')">Verify OTP</button>
+    `;
+}
+
+function verifyOTP(email){
+    const enteredOTP = document.getElementById("otpInput").value.trim();
+    if(enteredOTP === currentOTP){
+        alert(`OTP verified! Welcome ${JSON.parse(localStorage.getItem(email)).name}`);
+        document.getElementById("loginBox").classList.add("hidden");
+        document.getElementById("chatBox").style.display="flex";
+    } else {
+        alert("Incorrect OTP! Try again.");
+    }
+}
+
+function logout(){
+    document.getElementById("chatBox").style.display="none";
+    document.getElementById("loginBox").classList.remove("hidden");
+}
+
+// --- Chat ---
+function sendMessage(){
+    const input=document.getElementById("userInput");
+    let msg=input.value.trim(); if(!msg) return;
+    addMessage("user", msg);
+    const doc=document.getElementById("docUpload").files[0];
+    const img=document.getElementById("imgUpload").files[0];
+    input.value=""; document.getElementById("docUpload").value=""; document.getElementById("imgUpload").value="";
+    setTimeout(()=>{handleAIResponse(msg,doc,img)},500);
+}
+
+function addMessage(sender,text){
+    const chat=document.getElementById("chatMessages");
+    const div=document.createElement("div");
+    div.classList.add("message",sender);
+    div.textContent=sender==="user"?"You: "+text:"PariAI: "+text;
+    chat.appendChild(div); chat.scrollTop=chat.scrollHeight;
+}
+
+function addImagePreview(src){
+    const chat=document.getElementById("chatMessages");
+    const img=document.createElement("img"); img.src=src;
+    img.classList.add("preview"); chat.appendChild(img); chat.scrollTop=chat.scrollHeight;
+}
+
+// --- Knowledge + dynamic responses ---
+const definitions = {
+    "ai": "AI (Artificial Intelligence) is the simulation of human intelligence in machines that are programmed to think and learn.",
+    "machine learning": "Machine Learning is a subset of AI focusing on algorithms that enable computers to learn from data.",
+    "recursion": "Recursion is a programming technique where a function calls itself to solve smaller instances.",
+    "algorithm": "An algorithm is a step-by-step procedure for solving a problem.",
+    "data structure": "A data structure organizes and stores data for efficient access and modification."
+};
+
+function handleAIResponse(msg, doc, img){
+    msg=msg.toLowerCase();
+
+    if(/hello|hi|hey/.test(msg)){ addMessage("ai","Hello! I'm PariAI 🤖. I can answer questions, explain concepts, generate programs, solve math problems, and analyze documents/images."); return; }
+    if(/thanks|thank you/.test(msg)){ addMessage("ai","You're welcome! 😊"); return; }
+
+    for(const key in definitions){
+        if(msg.includes(key)){ addMessage("ai", definitions[key]); return; }
+    }
+
+    if(/calculate|solve|what is/.test(msg)){
+        try{
+            let expr=msg.replace(/[^-()\d/*+.]/g,'');
+            if(expr){ addMessage("ai", `Step-by-step:\nExpression: ${expr}\nResult: ${eval(expr)}`);}
+            else{ addMessage("ai","Please provide a math expression like 'calculate 5+7'.");}
+        }catch{ addMessage("ai","Couldn't solve that expression.");}
+        return;
+    }
+
+    if(/program|code|script|example|function|java|python|javascript/.test(msg)){
+        addMessage("ai", generateProgram(msg));
+        return;
+    }
+
+    if(doc){
+        const reader=new FileReader();
+        reader.onload=function(e){ addMessage("ai","📄 Document content preview:\n"+e.target.result.substring(0,500)+(e.target.result.length>500?"\n... (truncated)":"")); }
+        reader.readAsText(doc);
+        addMessage("ai","I've read your document. Previewing first lines...");
+    }
+
+    if(img){
+        const reader=new FileReader();
+        reader.onload=function(e){ addImagePreview(e.target.result); addMessage("ai","I've previewed your uploaded image.");}
+        reader.readAsDataURL(img);
+    }
+
+    if(!doc && !img){
+        // Provide a more informative answer like ChatGPT
+        addMessage("ai","I'm PariAI, your assistant. I can explain concepts, provide examples, solve problems, generate code, and analyze documents/images. Ask me anything in natural language and I will try to help! For example:\n- 'Explain recursion in programming'\n- 'Generate a Python program to calculate factorial'\n- 'Solve 25*17'\n- 'Analyze my uploaded document'");
+    }
+}
+
+function generateProgram(msg){
+    if(msg.includes("python")) return "Sample Python program:\n\nfor i in range(5):\n    print('Hello from PariAI!', i)";
+    if(msg.includes("javascript")||msg.includes("js")) return "Sample JS program:\n\nfor(let i=0;i<5;i++){\n    console.log('Hello from PariAI!', i);\n}";
+    if(msg.includes("java")) return "Sample Java program:\n\npublic class HelloPariAI {\n    public static void main(String[] args){\n        for(int i=0;i<5;i++){\n            System.out.println('Hello from PariAI! ' + i);\n        }\n    }\n}";
+    return "Generic program:\n\nprint('Hello from PariAI!')\nSpecify language for more precise code.";
+}
+</script>
+
+</body>
+</html>
